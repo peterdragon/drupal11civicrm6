@@ -40,7 +40,7 @@ echo "Installing Drupal..."
 docker-compose exec -T drupal bash -c "cd /var/www/html/drupal && vendor/bin/drush site:install standard --db-url=mysql://drupal_user:drupal_user_password@database:3306/drupal11 --account-name=admin --account-pass=admin --account-mail=admin@example.com --site-name='Drupal 11 + CiviCRM 6' --yes --root=/var/www/html/drupal/web"
 
 echo "Installing CiviCRM..."
-docker-compose exec -T drupal bash -c "cd /var/www/html/drupal && composer config extra.enable-patching true && composer config allow-plugins.cweagans/composer-patches true && composer config allow-plugins.civicrm/civicrm-asset-plugin true && composer config allow-plugins.civicrm/composer-downloads-plugin true && composer config allow-plugins.civicrm/composer-compile-plugin true && composer config extra.compile-mode all && composer require civicrm/civicrm-{core,packages,drupal-8} --no-interaction && composer require civicrm/cli-tools --no-interaction"
+docker-compose exec -T drupal bash -c "cd /var/www/html/drupal && composer config extra.enable-patching false && composer config allow-plugins.civicrm/civicrm-asset-plugin true && composer config allow-plugins.civicrm/composer-downloads-plugin true && composer config allow-plugins.civicrm/composer-compile-plugin true && composer config extra.compile-mode all && composer require civicrm/civicrm-{core,packages,drupal-8} --no-interaction && composer require civicrm/cli-tools --no-interaction"
 docker-compose exec -T drupal bash -c "curl -Ls https://download.civicrm.org/cv/cv.phar -o /usr/local/bin/cv && chmod +x /usr/local/bin/cv"
 docker-compose exec -T drupal bash -c "cd /var/www/html/drupal && vendor/bin/drush en civicrm -y --root=/var/www/html/drupal/web -l http://localhost:8080"
 
@@ -59,8 +59,17 @@ docker-compose exec -T drupal bash -c "cd /var/www/html/drupal && vendor/bin/dru
 echo "🔧 Final cache clear to ensure all modules are properly loaded..."
 docker-compose exec -T drupal bash -c "cd /var/www/html/drupal && vendor/bin/drush cr --root=/var/www/html/drupal/web"
 
-echo "🔧 Creating libraries symlink for CiviCRM..."
-docker-compose exec -T drupal ln -sf /var/www/html/drupal/web/libraries /var/www/html/libraries
+echo "🔧 Creating CiviCRM libraries symlink for Drupal 11..."
+# http://localhost:8080/libraries/civicrm/packages/jquery/plugins/jquery.tableHeader.js
+# is at drupal/vendor/civicrm/civicrm-packages/jquery/plugins/jquery.tableHeader.js
+# http://localhost:8080/libraries/civicrm/core/bower_components/jquery/dist/jquery.min.js
+# is at drupal/vendor/civicrm/civicrm-core/bower_components/jquery/dist/jquery.min.js
+# http://localhost:8080/libraries/civicrm/core/ang/crmUi.js?r=CDCTSen_US
+# mkdir -p /var/www/html/libraries/civicrm
+# ln -sf /var/www/html/drupal/vendor/civicrm/civicrm-packages /var/www/html/libraries/civicrm/packages
+# ln -sf /var/www/html/drupal/vendor/civicrm/civicrm-core /var/www/html/libraries/civicrm/core
+# 
+docker-compose exec -T drupal bash -c "mkdir -p /var/www/html/libraries/civicrm && ln -sf /var/www/html/drupal/vendor/civicrm/civicrm-packages /var/www/html/libraries/civicrm/packages && ln -sf /var/www/html/drupal/vendor/civicrm/civicrm-core /var/www/html/libraries/civicrm/core"
 
 echo "✅ CiviCRM installation complete!"
 echo ""
